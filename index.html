@@ -3,196 +3,544 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080808">
 <title>LOCIFER HOKM</title>
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
 <style>
 *{box-sizing:border-box}
+
 body{
- margin:0;background:#080808;color:white;
- font-family:Arial,sans-serif;text-align:center;
- padding:35px 18px
+ margin:0;
+ padding:35px 18px;
+ background:#080808;
+ color:#fff;
+ font-family:Arial,sans-serif;
+ text-align:center;
 }
-.logo{font-size:34px;font-weight:900;letter-spacing:3px}
-.sub{color:#888;margin:12px 0 30px}
+
+.logo{
+ font-size:36px;
+ font-weight:900;
+ letter-spacing:3px;
+ margin-top:30px;
+}
+
+.sub{
+ color:#888;
+ margin:12px 0 35px;
+}
+
 .panel{
- max-width:420px;margin:auto;padding:25px 18px;
- background:#151515;border:1px solid #333;border-radius:18px
+ max-width:430px;
+ margin:auto;
+ padding:25px 18px;
+ background:#151515;
+ border:1px solid #333;
+ border-radius:20px;
 }
-.cards{font-size:38px;letter-spacing:8px}
-h2{font-size:21px}
-p{color:#aaa;font-size:14px}
+
+.cards{
+ font-size:42px;
+ letter-spacing:8px;
+ margin-bottom:25px;
+}
+
+h2{font-size:22px}
+
+p{
+ color:#aaa;
+ font-size:14px;
+}
+
 button,input{
- width:100%;padding:15px;margin-top:12px;
- border-radius:11px;font-size:16px
+ width:100%;
+ padding:17px;
+ margin-top:13px;
+ border-radius:13px;
+ font-size:16px;
 }
-button{border:0;font-weight:bold;cursor:pointer}
-.start{background:white;color:black}
-.join{background:#292929;color:white;border:1px solid #444}
+
+button{
+ border:0;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+.start{
+ background:#fff;
+ color:#000;
+}
+
+.join{
+ background:#292929;
+ color:white;
+ border:1px solid #444;
+}
+
 input{
- background:#080808;border:1px solid #444;color:white;
- text-align:center;outline:none
+ background:#080808;
+ color:white;
+ border:1px solid #444;
+ text-align:center;
+ outline:none;
 }
-#status{margin-top:20px;color:#ddd;line-height:2}
-#room{display:none;margin-top:20px;padding:15px;
- background:#222;border-radius:12px}
-#players{line-height:2;color:#ccc}
+
+#status{
+ margin-top:20px;
+ padding:12px;
+ color:#ccc;
+ line-height:2;
+}
+
+#room{
+ display:none;
+ margin-top:20px;
+ padding:18px;
+ background:#222;
+ border-radius:14px;
+}
+
+#players{
+ line-height:2.5;
+ margin-top:15px;
+}
+
+.copy{
+ background:#444;
+ color:white;
+}
+
+.footer{
+ margin-top:35px;
+ color:#666;
+ font-size:12px;
+}
 </style>
 </head>
+
 <body>
 
 <div class="logo">LOCIFER</div>
 <div class="sub">HOKM • ONLINE CARD GAME</div>
 
 <div class="panel">
+
 <div class="cards">♠ ♥ ♦ ♣</div>
+
 <h2>بازی حکم چهار نفره</h2>
+
 <p>دوستانت را دعوت کن و بازی را شروع کن.</p>
 
-<button class="start" id="create">ساخت اتاق بازی</button>
+<button class="start" id="create">
+ساخت اتاق بازی
+</button>
 
-<input id="roomCode" maxlength="6"
-placeholder="کد اتاق را وارد کن">
+<input
+ id="roomCode"
+ maxlength="6"
+ placeholder="کد اتاق را وارد کن"
+ autocomplete="off"
+>
 
-<button class="join" id="join">ورود به اتاق</button>
+<button class="join" id="join">
+ورود به اتاق
+</button>
 
-<div id="status">در حال اتصال...</div>
+<div id="status">در حال اتصال به سرور...</div>
 
 <div id="room">
-<h2>اتاق بازی</h2>
+
+<h2>اتاق انتظار</h2>
+
 <div id="code"></div>
+
+<button class="copy" id="copy">
+کپی کد اتاق
+</button>
+
 <div id="players"></div>
+
 </div>
+
+</div>
+
+<div class="footer">
+LOCIFER HOKM © 2026
 </div>
 
 <script type="module">
-import {initializeApp} from
-"https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
-import {getAuth,signInAnonymously}
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+import {
+ getAuth,
+ signInAnonymously
+}
 from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
- getDatabase,ref,set,get,runTransaction,onValue
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+ getDatabase,
+ ref,
+ get,
+ set,
+ runTransaction,
+ onValue
+}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
-const firebaseConfig={
- apiKey:"AIzaSyDQE5ATIFEWEacHjcR0JK-SURhpzUGgaSw",
- authDomain:"locifer-hokm.firebaseapp.com",
- databaseURL:"https://locifer-hokm-default-rtdb.asia-southeast1.firebasedatabase.app",
- projectId:"locifer-hokm",
- storageBucket:"locifer-hokm.firebasestorage.app",
- messagingSenderId:"1038123486775",
- appId:"1:1038123486775:web:b0b2d1535027a0e76e79b2"
+
+const firebaseConfig = {
+ apiKey: "AIzaSyDQE5ATIFEWEacHjcR0JK-SURhpzUGgaSw",
+ authDomain: "locifer-hokm.firebaseapp.com",
+ databaseURL: "https://locifer-hokm-default-rtdb.asia-southeast1.firebasedatabase.app",
+ projectId: "locifer-hokm",
+ storageBucket: "locifer-hokm.firebasestorage.app",
+ messagingSenderId: "1038123486775",
+ appId: "1:1038123486775:web:b0b2d1535027a0e76e79b2"
 };
 
-const app=initializeApp(firebaseConfig);
-const auth=getAuth(app);
-const db=getDatabase(app);
-const tg=window.Telegram?.WebApp;
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+const tg = window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
 
-let currentUser=null;
-let currentRoom=null;
-let unsubscribe=null;
 
-const status=document.getElementById("status");
-const roomBox=document.getElementById("room");
-const codeBox=document.getElementById("code");
-const playersBox=document.getElementById("players");
+let currentUser = null;
+let currentRoom = null;
+let unsubscribe = null;
 
-function message(t){status.textContent=t;}
+const statusBox = document.getElementById("status");
+const roomBox = document.getElementById("room");
+const codeBox = document.getElementById("code");
+const playersBox = document.getElementById("players");
 
-try{
- const result=await signInAnonymously(auth);
- currentUser=result.user;
- message("اتصال برقرار شد. آماده بازی هستی!");
-}catch(e){
- message("خطای ورود: "+e.message);
+
+function message(text){
+ statusBox.textContent = text;
 }
+
 
 function makeCode(){
- return Math.random().toString(36).slice(2,8).toUpperCase();
+ return Math.random().toString(36)
+ .substring(2,8).toUpperCase();
 }
+
+
+// LOGIN
+
+async function login(){
+
+ try{
+
+  const result = await signInAnonymously(auth);
+
+  currentUser = result.user;
+
+  message("اتصال برقرار شد. آماده بازی هستی!");
+
+ }catch(error){
+
+  console.error(error);
+
+  message("خطای ورود: "+error.code);
+
+ }
+
+}
+
+await login();
+
+
+// WATCH ROOM
 
 function watchRoom(code){
- if(unsubscribe)unsubscribe();
- currentRoom=code;
- roomBox.style.display="block";
- codeBox.textContent="کد اتاق: "+code;
 
- unsubscribe=onValue(ref(db,"rooms/"+code),snapshot=>{
-  const room=snapshot.val();
-  if(!room){message("اتاق پیدا نشد.");return;}
+ if(unsubscribe){
+  unsubscribe();
+ }
 
-  const players=Object.values(room.players||{});
-  playersBox.innerHTML=
-   "بازیکنان: "+players.length+" از ۴"+
-   "<br>"+players.map((p,i)=>
-    (i+1)+". "+p.name
-   ).join("<br>");
+ currentRoom = code;
 
-  message(players.length===4?
-   "چهار بازیکن حاضر شدند!":
-   "منتظر بازیکنان دیگر هستیم...");
- });
+ roomBox.style.display = "block";
+
+ codeBox.textContent = "کد اتاق: "+code;
+
+ unsubscribe = onValue(
+  ref(db,"rooms/"+code),
+
+  snapshot=>{
+
+   if(!snapshot.exists()){
+
+    message("اتاق حذف شده است.");
+    return;
+
+   }
+
+   const room = snapshot.val();
+   const players = Object.entries(room.players || {});
+
+   playersBox.textContent =
+    "بازیکنان: "+players.length+" از ۴";
+
+   players.forEach(([id,player],index)=>{
+
+    const line = document.createElement("div");
+
+    line.textContent =
+     (index+1)+". "+(player.name || "بازیکن");
+
+    playersBox.appendChild(line);
+
+   });
+
+   if(players.length===4){
+
+    message("چهار بازیکن حاضر شدند!");
+
+   }else{
+
+    message("منتظر بازیکنان دیگر هستیم...");
+
+   }
+
+  },
+
+  error=>{
+
+   console.error(error);
+
+   message("خطای مشاهده اتاق: "+error.code);
+
+  }
+
+ );
+
 }
 
-document.getElementById("create").onclick=async()=>{
- if(!currentUser)return message("لطفاً صبر کن تا اتصال برقرار شود.");
+
+// CREATE ROOM
+
+document.getElementById("create").onclick =
+async function(){
+
+ if(!currentUser){
+
+  message("ابتدا اتصال را برقرار کن.");
+  return;
+
+ }
 
  message("در حال ساخت اتاق...");
- const name=tg?.initDataUnsafe?.user?.first_name||"بازیکن";
 
- for(let i=0;i<5;i++){
-  const code=makeCode();
-  const result=await runTransaction(
-   ref(db,"rooms/"+code),
-   room=>{
-    if(room!==null)return;
-    return {
-     status:"waiting",
-     createdAt:Date.now(),
-     players:{
-      [currentUser.uid]:{name:name,joinedAt:Date.now()}
+ const name =
+ tg?.initDataUnsafe?.user?.first_name || "بازیکن";
+
+ try{
+
+  for(let i=0;i<10;i++){
+
+   const code = makeCode();
+
+   const roomRef = ref(db,"rooms/"+code);
+
+   const result = await runTransaction(
+    roomRef,
+    room=>{
+
+     if(room !== null){
+      return;
      }
-    };
+
+     return {
+      status:"waiting",
+      createdAt:Date.now(),
+      players:{
+       [currentUser.uid]:{
+        name:name,
+        joinedAt:Date.now()
+       }
+      }
+     };
+
+    }
+   );
+
+   if(result.committed){
+
+    watchRoom(code);
+
+    message("اتاق با موفقیت ساخته شد!");
+
+    return;
+
    }
-  );
-  if(result.committed){
-   watchRoom(code);
-   return;
+
   }
+
+  message("ساخت اتاق ناموفق بود.");
+
+ }catch(error){
+
+  console.error(error);
+
+  message("خطای ساخت اتاق: "+error.code);
+
  }
- message("ساخت اتاق ناموفق بود. دوباره تلاش کن.");
+
 };
 
-document.getElementById("join").onclick=async()=>{
- if(!currentUser)return message("اتصال هنوز آماده نیست.");
 
- const code=document.getElementById("roomCode").value.trim().toUpperCase();
- if(!/^[A-Z0-9]{6}$/.test(code))
-  return message("کد شش‌رقمی معتبر وارد کن.");
+// JOIN ROOM
 
- const name=tg?.initDataUnsafe?.user?.first_name||"بازیکن";
- const result=await runTransaction(ref(db,"rooms/"+code),room=>{
-  if(!room)return;
-  room.players=room.players||{};
-  if(room.players[currentUser.uid])return room;
-  if(Object.keys(room.players).length>=4)return;
-  room.players[currentUser.uid]={
-   name:name,joinedAt:Date.now()
-  };
-  return room;
- });
+document.getElementById("join").onclick =
+async function(){
 
- if(result.committed){
-  watchRoom(code);
- }else{
-  message("اتاق پیدا نشد یا ظرفیت آن تکمیل است.");
+ if(!currentUser){
+
+  message("ورود بازیکن آماده نیست.");
+  return;
+
  }
+
+ const code = document
+ .getElementById("roomCode")
+ .value.trim().toUpperCase();
+
+ if(!/^[A-Z0-9]{6}$/.test(code)){
+
+  message("کد اتاق باید شش حرف یا عدد باشد.");
+
+  return;
+
+ }
+
+ message("در حال بررسی اتاق...");
+
+ try{
+
+  const roomRef = ref(db,"rooms/"+code);
+
+  const snapshot = await get(roomRef);
+
+  if(!snapshot.exists()){
+
+   message("این کد در دیتابیس وجود ندارد.");
+
+   return;
+
+  }
+
+  const name =
+   tg?.initDataUnsafe?.user?.first_name || "بازیکن";
+
+  const result = await runTransaction(
+   roomRef,
+
+   room=>{
+
+    if(!room){
+     return;
+    }
+
+    room.players = room.players || {};
+
+    if(room.players[currentUser.uid]){
+     return room;
+    }
+
+    const count = Object.keys(room.players).length;
+
+    if(count >= 4){
+     return;
+    }
+
+    room.players[currentUser.uid] = {
+     name:name,
+     joinedAt:Date.now()
+    };
+
+    return room;
+
+   }
+
+  );
+
+  if(result.committed){
+
+   watchRoom(code);
+
+   message("با موفقیت وارد اتاق شدی!");
+
+  }else{
+
+   const latest = await get(roomRef);
+
+   if(!latest.exists()){
+
+    message("اتاق حذف شده است.");
+
+   }else{
+
+    const players = latest.val().players || {};
+
+    if(players[currentUser.uid]){
+
+     watchRoom(code);
+
+     message("قبلاً وارد این اتاق شده‌ای.");
+
+    }else{
+
+     message("ظرفیت اتاق تکمیل شده است.");
+
+    }
+
+   }
+
+  }
+
+ }catch(error){
+
+  console.error(error);
+
+  message("خطای ورود: "+error.code);
+
+ }
+
 };
+
+
+// COPY ROOM CODE
+
+document.getElementById("copy").onclick =
+async function(){
+
+ if(!currentRoom)return;
+
+ try{
+
+  await navigator.clipboard.writeText(currentRoom);
+
+  message("کد اتاق کپی شد!");
+
+ }catch(error){
+
+  message("کپی خودکار ممکن نیست.");
+
+ }
+
+};
+
 </script>
+
 </body>
 </html>
